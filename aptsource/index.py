@@ -51,6 +51,9 @@ HASHES = (("MD5Sum", "md5"), ("SHA1", "sha1"), ("SHA256", "sha256"))
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+~-]*\.deb")
 FIELD_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*")
 MAX_CONTROL_BYTES = 1024 * 1024
+# The source's own icon: Sileo and Zebra fetch this name from the source root.
+# The build copies it there from static/ (see cli.py); the pages use it too.
+SOURCE_ICON = "CydiaIcon.png"
 AR_MAGIC = b"!<arch>\n"
 
 
@@ -242,16 +245,21 @@ code { background: #161a23; padding: .1rem .3rem; border-radius: 4px; }
   border-radius: 8px; text-decoration: none; margin: .25rem .5rem .25rem 0; }
 section { border-top: 1px solid #222838; margin-top: 1.5rem; }
 th { text-align: left; padding-right: 1rem; color: #9aa3b5; font-weight: normal; }
+.icon { width: 64px; height: 64px; border-radius: 14px; vertical-align: middle;
+  margin-right: .75rem; }
+.small { width: 40px; height: 40px; border-radius: 9px; }
 """
 
 
-def _page(title: str, body: str) -> str:
+def _page(site: Site, title: str, body: str) -> str:
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
+<link rel="icon" href="{html.escape(site.url + SOURCE_ICON)}">
+<link rel="apple-touch-icon" href="{html.escape(site.url + SOURCE_ICON)}">
 <style>{STYLE}</style>
 </head>
 <body>
@@ -259,6 +267,14 @@ def _page(title: str, body: str) -> str:
 </body>
 </html>
 """
+
+
+def _icon(values: dict[str, str], css: str) -> str:
+    """The package's own icon (its control's Icon field), if it is an https URL."""
+    url = values.get("Icon", "")
+    if not url.startswith("https://"):
+        return ""
+    return f'<img class="{css}" src="{html.escape(url)}" alt="">'
 
 
 def _title(values: dict[str, str]) -> str:
@@ -273,18 +289,19 @@ def render_index(site: Site, stanzas: list[list[tuple[str, str]]]) -> str:
         summary = v["Description"].split("\n", 1)[0]
         items.append(
             f'<section><h2><a href="depictions/{html.escape(v["Package"])}/">'
-            f"{html.escape(_title(v))}</a></h2>"
+            f"{_icon(v, 'icon small')}{html.escape(_title(v))}</a></h2>"
             f"<p>{html.escape(summary)}</p>"
             f"<p>Version {html.escape(v['Version'])}</p></section>"
         )
     body = (
-        f"<h1>{html.escape(site.label)}</h1>"
+        f'<h1><img class="icon" src="{html.escape(SOURCE_ICON)}" alt="">'
+        f"{html.escape(site.label)}</h1>"
         f"<p>{html.escape(site.description)}</p>"
         f"<p>Add this source to your package manager: <code>{url}</code></p>"
         f'<p><a class="add" href="sileo://source/{url}">Add to Sileo</a>'
         f'<a class="add" href="zbra://sources/add/{url}">Add to Zebra</a></p>' + "".join(items)
     )
-    return _page(site.label, body)
+    return _page(site, site.label, body)
 
 
 def render_depiction(site: Site, stanza: list[tuple[str, str]]) -> str:
@@ -306,11 +323,12 @@ def render_depiction(site: Site, stanza: list[tuple[str, str]]) -> str:
         else ""
     )
     body = (
-        f"<h1>{html.escape(_title(v))}</h1>{_description_html(v['Description'])}"
+        f"<h1>{_icon(v, 'icon')}{html.escape(_title(v))}</h1>"
+        f"{_description_html(v['Description'])}"
         f"<table>{table}</table>{link}"
         f'<p><a href="{html.escape(site.url)}">All packages from {html.escape(site.label)}</a></p>'
     )
-    return _page(_title(v), body)
+    return _page(site, _title(v), body)
 
 
 def build(debs_dir: Path, out_dir: Path, site: Site, epoch: int) -> int:

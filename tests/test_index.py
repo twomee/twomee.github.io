@@ -284,3 +284,19 @@ def test_dpkg_and_pure_readers_agree(tmp_path):
     broken.write_bytes(b"nope")
     with pytest.raises(RepoError, match="dpkg-deb"):
         index.read_control_dpkg(broken)
+
+
+def test_pages_use_the_source_icon_and_https_package_icons_only(debs, out):
+    build_deb(debs, "a.deb", control(package="com.example.a", Icon="https://example.com/a.png"))
+    build_deb(debs, "b.deb", control(package="com.example.b", Icon="file:///Applications/b.png"))
+    index.build(debs, out, SITE, EPOCH)
+    home = (out / "index.html").read_text()
+    page_a = (out / "depictions" / "com.example.a" / "index.html").read_text()
+    page_b = (out / "depictions" / "com.example.b" / "index.html").read_text()
+    for html in (home, page_a, page_b):
+        assert '<link rel="icon" href="https://example.github.io/CydiaIcon.png">' in html
+    assert '<img class="icon" src="CydiaIcon.png"' in home
+    assert 'src="https://example.com/a.png"' in home and 'src="https://example.com/a.png"' in page_a
+    assert "file://" not in home and "file://" not in page_b
+    # The Icon field itself reaches Packages unchanged: it is the tweak's data.
+    assert "Icon: file:///Applications/b.png" in (out / "Packages").read_text()
