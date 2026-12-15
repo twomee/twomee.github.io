@@ -1,0 +1,24 @@
+# The Sileo/Zebra source at https://twomee.github.io/ and the tweaks it lists.
+#
+# Each tweak publishes its .deb as a GitHub Release asset; the publish workflow
+# collects the newest release of every enabled tweak and builds the index.
+# Adding a tweak is one [[tweak]] table here: the tweak's repo needs no token,
+# no workflow change and no knowledge of this source.
+
+[site]
+url = "https://twomee.github.io/"
+label = "twomee"
+description = "Tweaks by twomee for rootless jailbreaks"
+
+[[tweak]]
+repo = "twomee/Timbre"
+package = "com.timbreeq.tweak"
+# Timbre is in beta: its releases are pre-releases.
+prereleases = true
+
+[[tweak]]
+repo = "twomee/unplugged"
+package = "com.twomee.unplugged"
+prereleases = false
+# Unplugged has its own source for now; enable it here to move it over.
+enabled = false

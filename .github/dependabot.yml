@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # publish.yml uploads with one and deploys with the others: bump together.
+      pages-actions:
+        patterns:
+          - "actions/configure-pages"
+          - "actions/upload-pages-artifact"
+          - "actions/deploy-pages"
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly

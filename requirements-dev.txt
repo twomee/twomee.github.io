@@ -1,0 +1,4 @@
+# Test and lint tools. The build itself needs only the Python stdlib.
+pytest==9.2.0
+pytest-cov==7.1.0
+pre-commit==4.7.0
